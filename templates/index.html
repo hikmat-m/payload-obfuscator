@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payload Obfuscator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar mb-3">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-terminal"></i> Payload Obfuscator
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-info d-none d-sm-inline" title="Techniques in library">
+                    <i class="bi bi-collection"></i> {{ stats.techniques }} techniques / {{ stats.categories }} categories
+                </span>
+                <span class="text-muted small d-none d-lg-inline">Educational use only</span>
+                <button class="btn btn-sm btn-outline-secondary" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle theme (Ctrl+Shift+L)">
+                    <i class="bi bi-moon-stars" id="themeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="alert alert-warning py-2 px-3 small" role="note">
+            <i class="bi bi-exclamation-triangle"></i>
+            For authorized security testing and education only. This tool generates text payloads;
+            it does not execute commands or target any system.
+        </div>
+
+        <div class="row">
+            <!-- Sidebar with categories -->
+            <div class="col-lg-4 col-md-5">
+                <div class="card sticky-top" style="top: 20px; max-height: calc(100vh - 40px); overflow-y: auto;">
+                    <div class="card-header category-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-list-check"></i> Obfuscation Categories</h5>
+                        <span class="badge platform-badge" id="visibleCount">{{ stats.techniques }}</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="search" class="form-control" id="searchInput"
+                                   placeholder="Search techniques (Ctrl+K)" aria-label="Search techniques">
+                            <button class="btn btn-outline-secondary" id="clearSearchBtn" type="button" title="Clear search">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <div class="row g-1 mb-2">
+                            <div class="col-6">
+                                <select class="form-select form-select-sm" id="platformFilter" aria-label="Filter by platform">
+                                    <option value="">All platforms</option>
+                                    {% for platform in platforms %}
+                                    <option value="{{ platform }}">{{ platform }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <select class="form-select form-select-sm" id="difficultyFilter" aria-label="Filter by difficulty">
+                                    <option value="">All difficulty</option>
+                                    <option value="easy">Easy</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="hard">Hard</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="accordion" id="categoriesAccordion">
+                            {% for category in categories %}
+                            <div class="accordion-item border-0 mb-1 category-group" data-category="{{ category.id }}">
+                                <h2 class="accordion-header" id="heading-{{ category.id }}">
+                                    <button class="accordion-button collapsed" type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#collapse-{{ category.id }}"
+                                            aria-expanded="false"
+                                            aria-controls="collapse-{{ category.id }}">
+                                        <span class="me-2" aria-hidden="true">{{ category.icon }}</span>
+                                        <span class="category-label">{{ category.label }}</span>
+                                        <span class="badge bg-secondary technique-count" data-category="{{ category.id }}">0</span>
+                                    </button>
+                                </h2>
+                                <div id="collapse-{{ category.id }}"
+                                     class="accordion-collapse collapse"
+                                     aria-labelledby="heading-{{ category.id }}"
+                                     data-bs-parent="#categoriesAccordion">
+                                    <div class="accordion-body p-0">
+                                        <div class="d-flex justify-content-end px-2 pt-1">
+                                            <button class="btn btn-link btn-sm p-0 select-category-btn"
+                                                    type="button" data-category="{{ category.id }}">
+                                                <i class="bi bi-check2-square"></i> Select category
+                                            </button>
+                                        </div>
+                                        <div class="list-group list-group-flush" id="techniques-{{ category.id }}">
+                                            {% for tech in techniques[category.id].techniques %}
+                                            <div class="list-group-item p-2 technique-item"
+                                                 role="button" tabindex="0" aria-pressed="false"
+                                                 data-tech-id="{{ tech.id }}"
+                                                 data-category="{{ category.id }}"
+                                                 data-name="{{ tech.name }}"
+                                                 data-difficulty="{{ tech.difficulty }}"
+                                                 data-platform="{{ tech.platform | join(',') }}"
+                                                 data-tags="{{ tech.tags | join(',') }}">
+                                                <input class="form-check-input technique-checkbox"
+                                                       type="checkbox"
+                                                       name="techniques"
+                                                       value="{{ tech.id }}"
+                                                       id="check-{{ tech.id }}"
+                                                       aria-label="{{ tech.name }}"
+                                                       {% if not tech.transform_available %}title="Reference only"{% endif %}>
+                                                <div class="technique-content">
+                                                    <div class="technique-name">{{ tech.name }}</div>
+                                                    <small class="text-muted d-block technique-desc">{{ tech.description }}</small>
+                                                    <code class="technique-example d-block mt-1">{{ tech.example }}</code>
+                                                    <div class="technique-meta">
+                                                        <span class="badge difficulty-badge difficulty-{{ tech.difficulty }}">{{ tech.difficulty }}</span>
+                                                        {% for platform in tech.platform %}
+                                                        <span class="badge platform-badge">{{ platform }}</span>
+                                                        {% endfor %}
+                                                        <button class="btn btn-link btn-sm p-0 ms-auto detail-btn"
+                                                                type="button" data-tech-id="{{ tech.id }}"
+                                                                title="Details" aria-label="Details for {{ tech.name }}">
+                                                            <i class="bi bi-info-circle"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        <div class="no-results d-none text-muted small p-3 text-center">
+                                            No techniques match the current filters.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success" id="generateBtn" type="button">
+                                <i class="bi bi-magic"></i> Generate Obfuscated Commands
+                            </button>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-secondary btn-sm flex-fill" id="selectAllBtn" type="button">
+                                    <i class="bi bi-check2-square"></i> Select All
+                                </button>
+                                <button class="btn btn-outline-secondary btn-sm flex-fill" id="clearAllBtn" type="button">
+                                    <i class="bi bi-x-square"></i> Clear All
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-2 d-flex justify-content-between">
+                            <small class="text-muted">Selected: <span id="selectedCount">0</span> techniques</small>
+                            <small class="text-muted" title="Ctrl+Enter to generate">Ctrl+Enter</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main content -->
+            <div class="col-lg-8 col-md-7">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-code-square"></i> Base Command</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="obfuscationForm">
+                            <div class="mb-3">
+                                <label for="baseCommand" class="form-label">Command to obfuscate:</label>
+                                <textarea class="form-control font-monospace" id="baseCommand" name="base_command" rows="3"
+                                          placeholder="e.g., cat /etc/passwd&#10;or&#10;whoami; id">cat /etc/passwd</textarea>
+                                <div class="form-text">Enter one or multiple commands separated by semicolons.</div>
+                            </div>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="chainMode">
+                                <label class="form-check-label" for="chainMode">
+                                    Chain techniques <span class="text-muted">(each result builds on the previous one, in checklist order)</span>
+                                </label>
+                            </div>
+                            <input type="hidden" name="selected_techniques" id="selectedTechniquesInput" value="[]">
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="submit" class="btn btn-primary" id="submitBtn">
+                                    <i class="bi bi-send"></i> Generate
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="copyAllBtn">
+                                    <i class="bi bi-clipboard"></i> Copy All
+                                </button>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-download"></i> Export
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><button class="dropdown-item" type="button" data-export="txt"><i class="bi bi-file-earmark-text"></i> Text (.txt)</button></li>
+                                        <li><button class="dropdown-item" type="button" data-export="json"><i class="bi bi-braces"></i> JSON (.json)</button></li>
+                                        <li><button class="dropdown-item" type="button" data-export="csv"><i class="bi bi-file-earmark-spreadsheet"></i> CSV (.csv)</button></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-lightning-charge"></i> Quick Payloads</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-2" id="quickPayloads"></div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-search"></i> Filter Identification Guide</h5>
+                    </div>
+                    <div class="card-body">
+                        <ol class="method-steps mb-3">
+                            <li>Confirm a <strong>known-good</strong> payload and its normal response first.</li>
+                            <li>Add <strong>one character at a time</strong> (<code>;</code>, space, <code>/</code>, <code>\</code>). The first <em>Invalid input</em> identifies a blacklisted character.</li>
+                            <li>Once characters pass, add the <strong>command word</strong>. A new block points to a command blacklist.</li>
+                            <li><strong>Classify the response:</strong> an error inside the result field means an application-level filter; a separate block page showing your IP/request means a WAF.</li>
+                            <li>Apply the matching bypass, then <strong>re-test after every change</strong>.</li>
+                        </ol>
+                        <div class="table-responsive">
+                            <table class="table table-sm method-table">
+                                <thead><tr><th>Observation</th><th>Likely cause</th><th>Next probe</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Blocked when only a separator is added</td><td>Blacklisted character</td><td>Try <code>%0a</code>, <code>%09</code>, <code>${IFS}</code></td></tr>
+                                    <tr><td>Blocked when only a space is added</td><td>Space filter</td><td>Try <code>%09</code>, <code>${IFS}</code>, brace expansion</td></tr>
+                                    <tr><td>Blocked when only <code>/</code> is added</td><td>Path separator filter</td><td>Try <code>${PATH:0:1}</code> or an env slice</td></tr>
+                                    <tr><td>Blocked when <code>|</code> is added</td><td>Pipe filter</td><td>Try a here-string: <code>cmd2 &lt;&lt;&lt; "$(cmd1)"</code></td></tr>
+                                    <tr><td>Blocked once the command word appears</td><td>Command blacklist</td><td>Try quote/backslash insertion, case or encoding</td></tr>
+                                    <tr><td>Separate block page with request details</td><td>WAF</td><td>Use unique, self-generated payloads</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="method-note mt-3">
+                            <i class="bi bi-exclamation-circle"></i>
+                            <span>A bypass that reintroduces a filtered character still fails — for example,
+                            <code>$(tr "[A-Z]" "[a-z]"&lt;&lt;&lt;"WhOaMi")</code> contains spaces. Replace them with
+                            <code>%09</code> or <code>$IFS</code> before testing.</span>
+                        </div>
+                        <p class="small text-muted mt-3 mb-0">
+                            The general form is <code>${VAR:start:length}</code> — for example
+                            <code>${PWD:0:1}</code> yields <code>/</code> and <code>${LS_COLORS:10:1}</code>
+                            yields <code>;</code>. Discover usable variables with <code>printenv</code> (Linux) or
+                            <code>Get-ChildItem Env:</code> (PowerShell), and see <code>man ascii</code> for character shifting.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card" id="resultsCard" style="display: none;">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <h5 class="mb-0"><i class="bi bi-terminal-fill"></i> Generated Payloads
+                            <span class="badge bg-info" id="resultCount">0</span>
+                            <span class="badge bg-warning text-dark d-none" id="staleBadge">Stale — regenerate</span>
+                        </h5>
+                        <div class="input-group input-group-sm" style="max-width: 220px;">
+                            <input type="search" class="form-control" id="resultSearch" placeholder="Filter results...">
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="alert alert-info m-3 mb-0 small d-none" id="finalPayloadBox">
+                            <strong>Final chained payload:</strong>
+                            <code id="finalPayload"></code>
+                            <button class="btn btn-sm btn-outline-info ms-2" id="copyFinalBtn" type="button">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="resultsTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Technique</th>
+                                        <th>Obfuscated Payload</th>
+                                        <th>Details</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="empty-state d-none text-center text-muted p-4" id="resultsEmpty">
+                            No results match your filter.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="techniqueModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle"></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="modalSelectBtn">
+                        <i class="bi bi-check2"></i> Select technique
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

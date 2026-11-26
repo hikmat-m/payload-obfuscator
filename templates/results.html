@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results - Payload Obfuscator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-terminal"></i> Payload Obfuscator
+            </a>
+            <button class="btn btn-sm btn-outline-secondary" id="themeToggle" type="button" aria-label="Toggle theme">
+                <i class="bi bi-moon-stars" id="themeIcon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="bi bi-terminal-fill"></i> Generated Results</h2>
+            <a href="/" class="btn btn-outline-primary"><i class="bi bi-arrow-left"></i> Back to Tool</a>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-warning">{{ error }}</div>
+        {% endif %}
+
+        {% if chain and results %}
+        <div class="alert alert-info">
+            <strong>Final chained payload:</strong>
+            <code>{{ results[-1].example }}</code>
+        </div>
+        {% endif %}
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <strong>Base command:</strong> <code class="ms-2">{{ base_command }}</code>
+                {% if chain %}<span class="badge bg-info ms-2">Chained mode</span>{% endif %}
+            </div>
+            <div class="card-body">
+                {% if results %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Technique</th>
+                                <th>Obfuscated Payload</th>
+                                <th>Details</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in results %}
+                            <tr>
+                                <td>{{ result.step or loop.index }}</td>
+                                <td>
+                                    <strong>{{ result.technique }}</strong>
+                                    <div class="small text-muted">{{ result.category_name }}</div>
+                                </td>
+                                <td><code>{{ result.example }}</code></td>
+                                <td class="small">
+                                    {{ result.description }}
+                                    {% if result.notes %}<div class="text-warning">{{ result.notes }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-info copy-btn"
+                                            data-index="{{ loop.index0 }}" title="Copy to clipboard">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No results generated.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-success" id="copyAllBtn"><i class="bi bi-clipboard"></i> Copy All Commands</button>
+            <a href="/" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Generate More</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const payloads = {{ results | tojson }};
+        document.addEventListener('DOMContentLoaded', function () {
+            const html = document.documentElement;
+            const toggle = document.getElementById('themeToggle');
+            const icon = document.getElementById('themeIcon');
+            const saved = localStorage.getItem('theme') || 'auto';
+            html.setAttribute('data-theme', saved);
+            icon.className = saved === 'dark' ? 'bi bi-sun' : saved === 'light' ? 'bi bi-moon-stars' : 'bi bi-circle-half';
+            toggle.addEventListener('click', () => {
+                const next = html.getAttribute('data-theme') === 'light' ? 'dark'
+                    : html.getAttribute('data-theme') === 'dark' ? 'auto' : 'light';
+                html.setAttribute('data-theme', next);
+                localStorage.setItem('theme', next);
+                icon.className = next === 'dark' ? 'bi bi-sun' : next === 'light' ? 'bi bi-moon-stars' : 'bi bi-circle-half';
+            });
+
+            function copy(text) {
+                navigator.clipboard.writeText(text).catch(() => {
+                    const area = document.createElement('textarea');
+                    area.value = text;
+                    document.body.appendChild(area);
+                    area.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(area);
+                });
+            }
+
+            document.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', () => copy(payloads[btn.dataset.index].example));
+            });
+            document.getElementById('copyAllBtn').addEventListener('click', () => {
+                copy(payloads.map(p => p.example).join('\n'));
+            });
+        });
+    </script>
+</body>
+</html>
