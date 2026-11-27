@@ -72,3 +72,13 @@ payload-obfuscator/
 ## Disclaimer
 
 Use only on systems you own or have explicit written permission to test.
+
+## Portfolio context
+
+This educational project demonstrates FastAPI development, input validation, a transformation engine, and a web interface for studying command obfuscation techniques in **authorized, controlled environments**. It complements my Hack The Box and TryHackMe offensive-security training.
+
+- [Hack The Box](https://profile.hackthebox.com/profile/01a09188-1f31-706c-b85a-f3b800cbbb9e)
+- [TryHackMe](https://tryhackme.com/p/hmat)
+- [LinkedIn](https://www.linkedin.com/in/hikmat-mammadli/)
+
+The application generates strings for analysis; it is not evidence of bypassing any real-world security control.
