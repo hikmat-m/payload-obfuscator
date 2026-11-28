@@ -69,6 +69,18 @@ payload-obfuscator/
 └── requirements.txt
 ```
 
+## Deploy the live FastAPI app on Render
+
+This repository includes [`render.yaml`](render.yaml) for deploying the **original Python backend and web UI**, not a JavaScript recreation.
+
+1. Sign in to [Render](https://dashboard.render.com/) and connect your GitHub account.
+2. Choose **New → Blueprint**, select `hikmat-m/payload-obfuscator`, and review the service settings and price before confirming.
+3. The Blueprint uses Python 3.11, installs `requirements.txt`, and starts `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+4. When deployment completes, verify the home page and `/api/health` endpoint.
+5. Copy the actual `https://....onrender.com` service URL into your portfolio's project card. Do not assume a URL before Render assigns it.
+
+Render's free-tier availability, limitations, and pricing can change. Free instances may sleep when idle and take time to wake up. No custom domain is required to link this app from the portfolio.
+
 ## Disclaimer
 
 Use only on systems you own or have explicit written permission to test.
